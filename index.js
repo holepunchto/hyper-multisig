@@ -35,6 +35,11 @@ const {
   verifyCoreCommitted
 } = require('./lib/verify')
 
+async function waitForPeerAndUpdate(core) {
+  if (!core.peers.length) await once(core, 'peer-add')
+  await core.update({ wait: true })
+}
+
 class HyperMultisig {
   constructor(store, swarm) {
     /** @type {Corestore} */
@@ -159,8 +164,7 @@ class HyperMultisig {
       let startLength = start
       if (!force && !skipTargetChecks && start === null) {
         // no peer on first commit
-        if (!core.peers.length) await once(core, 'peer-add')
-        await core.update({ wait: true })
+        await waitForPeerAndUpdate(core)
         startLength = core.length
       }
 
@@ -208,13 +212,11 @@ class HyperMultisig {
       let blobsStartLength = blobsStart
       if (!force && !skipTargetChecks) {
         if (startLength === null) {
-          if (!core.peers.length) await once(core, 'peer-add')
-          await core.update({ wait: true })
+          await waitForPeerAndUpdate(core)
           startLength = core.length
         }
         if (blobsStartLength === null) {
-          if (!blobsCore.peers.length) await once(blobsCore, 'peer-add')
-          await blobsCore.update({ wait: true })
+          await waitForPeerAndUpdate(blobsCore)
           blobsStartLength = blobsCore.length
         }
       }
