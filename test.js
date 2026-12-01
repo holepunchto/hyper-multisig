@@ -1039,6 +1039,50 @@ test('verify core', async (t) => {
   }
 })
 
+test('verify core throws when target core has no peers', async (t) => {
+  const { store, multisig, publicKeys, namespace } = await setupTest(t)
+
+  const srcCore = store.get({ name: 'srcCore' })
+  t.teardown(() => srcCore.close())
+  await srcCore.append(b4a.from('0'))
+
+  const { request } = await multisig
+    .requestCore(publicKeys, namespace, srcCore, srcCore.length, { force: true })
+    .done()
+
+  await t.exception(
+    () =>
+      multisig
+        .verifyCore(publicKeys, namespace, srcCore, z32.encode(request), [], {
+          peerUpdateTimeout: 100
+        })
+        .done(),
+    /TARGET_CORE_INSUFFICIENT_PEERS/
+  )
+})
+
+test('verify drive throws when target db core has no peers', async (t) => {
+  const { store, multisig, publicKeys, namespace } = await setupTest(t)
+
+  const srcDrive = new Hyperdrive(store)
+  t.teardown(() => srcDrive.close())
+  await srcDrive.put('/file', b4a.from('0'))
+
+  const { request } = await multisig
+    .requestDrive(publicKeys, namespace, srcDrive, srcDrive.version, { force: true })
+    .done()
+
+  await t.exception(
+    () =>
+      multisig
+        .verifyDrive(publicKeys, namespace, srcDrive, z32.encode(request), [], {
+          peerUpdateTimeout: 100
+        })
+        .done(),
+    /TARGET_CORE_INSUFFICIENT_PEERS/
+  )
+})
+
 test('commit core dry-run with start', async (t) => {
   t.timeout(120000)
 

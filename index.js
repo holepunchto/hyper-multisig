@@ -25,7 +25,7 @@ const CoreSign = require('hypercore-sign-lib')
 const SignRequest = require('hypercore-signing-request')
 const Hyperdrive = require('hyperdrive')
 const z32 = require('z32')
-const { once } = require('events')
+const rrp = require('resolve-reject-promise')
 
 const { getCoreKey, getManifest, getCoreInfo } = require('./lib/core')
 const { signCore, signDrive } = require('./lib/sign')
@@ -34,10 +34,31 @@ const {
   verifyCoreCommittable,
   verifyCoreCommitted
 } = require('./lib/verify')
+const MultisigError = require('./lib/error')
 
-async function waitForPeerAndUpdate(core) {
-  if (!core.peers.length) await once(core, 'peer-add')
-  await core.update({ wait: true })
+async function waitForInitPeer(core, { timeout = 5000, coreId } = {}) {
+  let timer
+  const timedOut = new Promise((resolve, reject) => {
+    timer = setTimeout(() => reject(MultisigError.TARGET_CORE_INSUFFICIENT_PEERS(coreId, 0)), timeout)
+  })
+
+  const { resolve, promise } = rrp()
+
+  const wait = async () => {
+    if (!core.peers.length) {
+      core.once('peer-add', resolve)
+      await promise
+    }
+    // Note: on timeout, the update promise lives in the background until the core closes
+    await core.update({ wait: true })
+  }
+
+  try {
+    await Promise.race([wait(), timedOut])
+  } finally {
+    core.off('peer-add', resolve)
+    clearTimeout(timer)
+  }
 }
 
 class HyperMultisig {
@@ -164,7 +185,7 @@ class HyperMultisig {
       let startLength = start
       if (!force && !skipTargetChecks && start === null) {
         // no peer on first commit
-        await waitForPeerAndUpdate(core)
+        await waitForInitPeer(core, { timeout: peerUpdateTimeout })
         startLength = core.length
       }
 
@@ -212,11 +233,11 @@ class HyperMultisig {
       let blobsStartLength = blobsStart
       if (!force && !skipTargetChecks) {
         if (startLength === null) {
-          await waitForPeerAndUpdate(core)
+          await waitForInitPeer(core, { timeout: peerUpdateTimeout, coreId: 'db' })
           startLength = core.length
         }
         if (blobsStartLength === null) {
-          await waitForPeerAndUpdate(blobsCore)
+          await waitForInitPeer(blobsCore, { timeout: peerUpdateTimeout, coreId: 'blobs' })
           blobsStartLength = blobsCore.length
         }
       }
