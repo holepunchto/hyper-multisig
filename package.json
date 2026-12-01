@@ -22,6 +22,7 @@
     "hypercore-sign-lib": "^1.1.0",
     "hypercore-signing-request": "^5.1.1",
     "hyperdrive": "^13.2.1",
+    "resolve-reject-promise": "^1.1.0",
     "z32": "^1.1.0"
   },
   "devDependencies": {
