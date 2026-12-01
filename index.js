@@ -39,7 +39,10 @@ const MultisigError = require('./lib/error')
 async function waitForInitPeer(core, { timeout = 5000, coreId } = {}) {
   let timer
   const timedOut = new Promise((resolve, reject) => {
-    timer = setTimeout(() => reject(MultisigError.TARGET_CORE_INSUFFICIENT_PEERS(coreId, 0)), timeout)
+    timer = setTimeout(
+      () => reject(MultisigError.TARGET_CORE_INSUFFICIENT_PEERS(coreId, 0)),
+      timeout
+    )
   })
 
   const { resolve, promise } = rrp()
