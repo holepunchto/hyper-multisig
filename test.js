@@ -1040,7 +1040,7 @@ test('verify core', async (t) => {
 })
 
 test('verify core throws when target core has no peers', async (t) => {
-  const { store, multisig, publicKeys, namespace } = await setupTest(t)
+  const { store, multisig, publicKeys, namespace } = await setupTest(t, 1, { numSigners: 1 })
 
   const srcCore = store.get({ name: 'srcCore' })
   t.teardown(() => srcCore.close())
@@ -1057,7 +1057,7 @@ test('verify core throws when target core has no peers', async (t) => {
           peerUpdateTimeout: 100
         })
         .done(),
-    /TARGET_CORE_INSUFFICIENT_PEERS/
+    /TARGET_CORE_INSUFFICIENT_PEERS:  ?no peers for the target core/
   )
 })
 
@@ -1079,7 +1079,7 @@ test('verify drive throws when target db core has no peers', async (t) => {
           peerUpdateTimeout: 100
         })
         .done(),
-    /TARGET_CORE_INSUFFICIENT_PEERS/
+    /TARGET_CORE_INSUFFICIENT_PEERS: db no peers for the target core/
   )
 })
 

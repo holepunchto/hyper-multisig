@@ -40,7 +40,13 @@ async function waitForInitPeer(core, { timeout = 5000, coreId } = {}) {
   let timer = null
   const timedOut = new Promise((resolve, reject) => {
     timer = setTimeout(
-      () => reject(MultisigError.TARGET_CORE_INSUFFICIENT_PEERS(coreId, 0)),
+      () =>
+        reject(
+          MultisigError.TARGET_CORE_INSUFFICIENT_PEERS(core.peers.length, 1, {
+            coreId,
+            message: 'no peers for the target core. Skip this check if it is the first commit.'
+          })
+        ),
       timeout
     )
   })
