@@ -1616,9 +1616,11 @@ test('commit drive with request length 1 (blobs length 0)', async (t) => {
     t.is(result.blobs.batch.length, 0, 'dry-run blobs batch length matches request')
   }
 
-  const { result } = await multisig.commitDrive(publicKeys, namespace, srcDrive, reqStr, responses, {
-    force: true
-  }).done()
+  const { result } = await multisig
+    .commitDrive(publicKeys, namespace, srcDrive, reqStr, responses, {
+      force: true
+    })
+    .done()
   t.is(result.db.destCore.length, 1, 'committed db length matches request')
   t.is(result.blobs.destCore.length, 0, 'committed blobs length matches request')
 })
