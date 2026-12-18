@@ -107,6 +107,8 @@ class HyperMultisig {
     const blobsKey = Hyperdrive.getContentKey(manifest, key)
     const blobsCore = this.store.get({ manifest: blobsManifest })
 
+    await blobsCore.ready()
+
     return { manifest, key, core, blobsManifest, blobsKey, blobsCore }
   }
 
