@@ -1580,6 +1580,51 @@ test('commit drive', async (t) => {
   )
 })
 
+test('commit drive with request length 1 (blobs length 0)', async (t) => {
+  t.timeout(60000)
+
+  const { store, multisig, publicKeys, namespace, signers } = await setupTest(t)
+
+  const srcDrive = new Hyperdrive(store)
+  t.teardown(() => srcDrive.close())
+  await srcDrive.put('/file1', b4a.from('0'))
+  await srcDrive.put('/file2', b4a.from('1'))
+  await srcDrive.put('/file3', b4a.from('2'))
+
+  const length = 1 // only the hyperbee header, so no blobs referenced yet
+  const { manifest, request } = await multisig
+    .requestDrive(publicKeys, namespace, srcDrive, length, { force: true })
+    .done()
+  const reqStr = z32.encode(request)
+
+  const decoded = SignRequest.decode(request)
+  t.is(decoded.length, 1, 'request db length is 1')
+  t.is(decoded.content.length, 0, 'request blobs length is 0')
+
+  const responses = await Promise.all(
+    signers.slice(0, manifest.quorum).map((signer) => signResponse(request, signer))
+  )
+
+  {
+    const { result } = await multisig
+      .commitDrive(publicKeys, namespace, srcDrive, reqStr, responses, {
+        force: true,
+        dryRun: true
+      })
+      .done()
+    t.is(result.db.batch.length, 1, 'dry-run db batch length matches request')
+    t.is(result.blobs.batch.length, 0, 'dry-run blobs batch length matches request')
+  }
+
+  const { result } = await multisig
+    .commitDrive(publicKeys, namespace, srcDrive, reqStr, responses, {
+      force: true
+    })
+    .done()
+  t.is(result.db.destCore.length, 1, 'committed db length matches request')
+  t.is(result.blobs.destCore.length, 0, 'committed blobs length matches request')
+})
+
 test('commit drive multiple times', async (t) => {
   t.timeout(120000)
 
